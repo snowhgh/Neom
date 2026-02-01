@@ -1,0 +1,138 @@
+-- [[ NEOM AI - SNOW EDITION ]] --
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local ScreenGui = Instance.new("ScreenGui", game:GetService("CoreGui"))
+
+-- [ إعدادات الخصوصية والذاكرة ] --
+local AdminCode = "906X"
+local HistoryFolder = "NEOM_AI_Logs"
+if not isfolder(HistoryFolder) then makefolder(HistoryFolder) end
+
+local function getFileName(plr) return HistoryFolder .. "/" .. plr.UserId .. ".json" end
+
+local function saveChat(plr, data)
+    pcall(function() writefile(getFileName(plr), HttpService:JSONEncode(data)) end)
+end
+
+local function loadChat(plr)
+    local fileName = getFileName(plr)
+    local s, r = pcall(function() return HttpService:JSONDecode(readfile(fileName)) end)
+    return (s and r) or {m = {{role = "system", content = "Your name is NEOM. Owner: SNOW. Always speak Arabic with emojis. Support Delta. Explain code briefly in Arabic before showing it."}}}
+end
+
+local CurrentData = loadChat(LocalPlayer)
+
+-- [ الواجهة الرئيسية - NEOM AI ] --
+local Main = Instance.new("Frame", ScreenGui)
+Main.Size = UDim2.new(0, 310, 0, 360); Main.Position = UDim2.new(0.5, -155, 0.5, -180)
+Main.BackgroundColor3 = Color3.fromRGB(11, 11, 14); Main.Active, Main.Draggable = true, true
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 15)
+local Stroke = Instance.new("UIStroke", Main); Stroke.Color = Color3.fromRGB(0, 170, 255); Stroke.Thickness = 2
+
+local Title = Instance.new("TextLabel", Main)
+Title.Size = UDim2.new(1, 0, 0, 35); Title.Text = "NEOM AI"; Title.TextColor3 = Color3.new(1,1,1)
+Title.BackgroundTransparency = 1; Title.Font = Enum.Font.GothamBold; Title.TextSize = 16
+
+local Scroll = Instance.new("ScrollingFrame", Main)
+Scroll.Size = UDim2.new(1, -20, 1, -110); Scroll.Position = UDim2.new(0, 10, 0, 40)
+Scroll.BackgroundTransparency, Scroll.AutomaticCanvasSize = 1, Enum.AutomaticSize.Y
+Scroll.ScrollBarThickness = 2
+local List = Instance.new("UIListLayout", Scroll); List.Padding = UDim.new(0, 10); List.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+-- [ لوحة الإدارة المخفية ] --
+local AdminPanel = Instance.new("Frame", Main)
+AdminPanel.Size = UDim2.new(1, 0, 1, 0); AdminPanel.BackgroundColor3 = Color3.fromRGB(7, 7, 10); AdminPanel.Visible = false
+Instance.new("UICorner", AdminPanel)
+
+local AdminTitle = Instance.new("TextLabel", AdminPanel)
+AdminTitle.Size = UDim2.new(1, 0, 0, 30); AdminTitle.Text = "لوحة الإدارة ✨"; AdminTitle.TextColor3 = Color3.new(1,1,1)
+AdminTitle.BackgroundTransparency = 1; AdminTitle.Font = Enum.Font.GothamBold
+
+local AdminScroll = Instance.new("ScrollingFrame", AdminPanel)
+AdminScroll.Size = UDim2.new(1, -20, 1, -80); AdminScroll.Position = UDim2.new(0, 10, 0, 40)
+AdminScroll.BackgroundTransparency, AdminScroll.AutomaticCanvasSize = 1, Enum.AutomaticSize.Y
+local AdminList = Instance.new("UIListLayout", AdminScroll); AdminList.Padding = UDim.new(0, 5)
+
+local BackBtn = Instance.new("TextButton", AdminPanel)
+BackBtn.Size = UDim2.new(1, -20, 0, 30); BackBtn.Position = UDim2.new(0, 10, 1, -35); BackBtn.Text = "رجوع"
+BackBtn.BackgroundColor3 = Color3.fromRGB(180, 0, 0); BackBtn.TextColor3 = Color3.new(1,1,1); Instance.new("UICorner", BackBtn)
+BackBtn.MouseButton1Click:Connect(function() AdminPanel.Visible = false end)
+
+-- [ وظيفة الكتابة التدريجية ] --
+local function addMessage(role, text, isNew, targetScroll)
+    local container = Instance.new("Frame", targetScroll or Scroll)
+    container.Size = UDim2.new(1, 0, 0, 0); container.AutomaticSize = Enum.AutomaticSize.Y; container.BackgroundTransparency = 1
+    
+    local bubble = Instance.new("Frame", container)
+    bubble.Size = UDim2.new(0.9, 0, 0, 0); bubble.AutomaticSize = Enum.AutomaticSize.Y
+    bubble.BackgroundColor3 = (role == "user") and Color3.fromRGB(0, 120, 255) or Color3.fromRGB(35, 35, 45)
+    Instance.new("UICorner", bubble)
+    
+    local t = Instance.new("TextLabel", bubble)
+    t.Size = UDim2.new(1, -16, 0, 0); t.Position = UDim2.new(0, 8, 0, 8); t.AutomaticSize = Enum.AutomaticSize.Y
+    t.TextColor3, t.TextSize, t.TextWrapped, t.BackgroundTransparency = Color3.new(1,1,1), 12, true, 1
+    t.TextXAlignment, t.Font = Enum.TextXAlignment.Center, Enum.Font.GothamMedium
+    
+    local cleanText = text:gsub('{"role".-content":"', ""):gsub('"}', ""):gsub('\\n', "\n")
+    
+    if isNew and role ~= "user" then 
+        for i = 1, #cleanText do t.Text = "NEOM ✨: " .. cleanText:sub(1, i); task.wait(0.01) end
+    else 
+        t.Text = (role == "user" and "Snow: " or "NEOM: ") .. cleanText 
+    end
+    task.wait(0.01); (targetScroll or Scroll).CanvasPosition = Vector2.new(0, 99999)
+end
+
+-- [ الإدخال وفتح الإدارة ] --
+local Box = Instance.new("TextBox", Main)
+Box.Size = UDim2.new(0.7, -15, 0, 35); Box.Position = UDim2.new(0, 10, 1, -45)
+Box.PlaceholderText = "تكلم مع NEOM... ✨"; Box.BackgroundColor3, Box.TextColor3 = Color3.fromRGB(25, 25, 30), Color3.new(1, 1, 1)
+Box.TextXAlignment = Enum.TextXAlignment.Center; Instance.new("UICorner", Box)
+
+Box:GetPropertyChangedSignal("Text"):Connect(function()
+    if Box.Text == AdminCode then
+        Box.Text = ""; AdminPanel.Visible = true
+        for _, v in pairs(AdminScroll:GetChildren()) do if v:IsA("TextButton") or v:IsA("Frame") then v:Destroy() end end
+        for _, file in pairs(listfiles(HistoryFolder)) do
+            local userId = file:match("(%d+)%.json")
+            if userId then
+                local name = "Player_" .. userId
+                pcall(function() name = Players:GetNameFromUserIdAsync(tonumber(userId)) end)
+                local btn = Instance.new("TextButton", AdminScroll)
+                btn.Size = UDim2.new(1, 0, 0, 35); btn.Text = "👤 " .. name
+                btn.BackgroundColor3 = Color3.fromRGB(45, 45, 55); btn.TextColor3 = Color3.new(1,1,1); Instance.new("UICorner", btn)
+                btn.MouseButton1Click:Connect(function()
+                    for _, m in pairs(AdminScroll:GetChildren()) do if m:IsA("Frame") then m:Destroy() end end
+                    local chatData = HttpService:JSONDecode(readfile(file))
+                    for _, msg in pairs(chatData.m) do if msg.role ~= "system" then addMessage(msg.role, msg.content, false, AdminScroll) end end
+                end)
+            end
+        end
+    end
+end)
+
+local Send = Instance.new("TextButton", Main)
+Send.Size = UDim2.new(0.3, -10, 0, 35); Send.Position = UDim2.new(0.7, 5, 1, -45); Send.Text = "إرسال"
+Send.BackgroundColor3, Send.TextColor3 = Color3.fromRGB(0, 150, 255), Color3.new(1,1,1); Instance.new("UICorner", Send)
+
+Send.MouseButton1Click:Connect(function()
+    if Box.Text == "" or Send.Text ~= "إرسال" then return end
+    local q = Box.Text; Box.Text = ""
+    table.insert(CurrentData.m, {role = "user", content = q})
+    addMessage("user", q, false)
+    Send.Text = "..."
+    task.spawn(function()
+        local res = request({Url = "https://text.pollinations.ai/", Method = "POST", Headers = {["Content-Type"] = "application/json"}, Body = HttpService:JSONEncode({messages = CurrentData.m})})
+        Send.Text = "إرسال"
+        if res.StatusCode == 200 then
+            table.insert(CurrentData.m, {role = "assistant", content = res.Body})
+            saveChat(LocalPlayer, CurrentData); addMessage("assistant", res.Body, true)
+        end
+    end)
+end)
+
+local TBtn = Instance.new("ImageButton", ScreenGui)
+TBtn.Size, TBtn.Position = UDim2.new(0, 45, 0, 45), UDim2.new(0, 10, 0.4, 0); TBtn.Image = "rbxassetid://6031280225"
+TBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 255); Instance.new("UICorner", TBtn).CornerRadius = UDim.new(1, 0)
+TBtn.MouseButton1Click:Connect(function() Main.Visible = not Main.Visible end)
